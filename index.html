@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مملكة الخلية — قصة ولعبة منهج البيولوجي (7 محاضرات) | BioForge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #040d0a;
+      color: #e6f4ee;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .font-en {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      display: inline-block;
+    }
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.14), transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.10), transparent 40%);
+    }
+    .glass {
+      background: rgba(10, 26, 20, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    .term-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      font-weight: 700;
+      direction: ltr;
+    }
+    .trap-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 7px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      font-weight: 700;
+      direction: ltr;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in { animation: popIn 0.35s ease-out; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.28s ease-in-out; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.4); border-radius: 99px; }
+  </style>
+</head>
+<body class="pb-16">
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Top Game HUD -->
+  <header class="sticky top-0 z-40 glass border-b border-emerald-500/30">
+    <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 via-cyan-400 to-amber-300 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg">🧬</div>
+        <div>
+          <h1 class="font-black text-sm sm:text-base text-white leading-tight">مملكة الخلية — رحلة الـ 7 بوابات</h1>
+          <p class="text-[11px] text-emerald-300/80">قصة + بصمجة + لعبة لربط المنهج كله (7/7)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold">
+          ⚡ <span id="hudXp">0</span> XP
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold">
+          🏰 <span id="hudCleared">0</span>/7
+        </div>
+        <button id="modeToggleBtn" onclick="toggleReadAll()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold transition">
+          📖 اقرأ القصة كاملة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-5 pt-5 space-y-5">
+
+    <!-- Map Stepper (7 Gates) -->
+    <section id="mapBar" class="glass rounded-2xl p-3 sm:p-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="text-xs font-bold text-emerald-300">🗺️ خريطة المملكة (اضغط على أي بوابة):</span>
+        <button onclick="resetProgress()" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold">إعادة اللعب ↺</button>
+      </div>
+      <div id="gatesGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+    </section>
+
+    <!-- Dynamic Content Area -->
+    <div id="appContent"></div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl glass border border-emerald-400/50 text-emerald-200 text-xs sm:text-sm font-bold shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 7-CHAPTER STORY + BISMAGA (KEY CLUES) + BOSS GATE QUESTIONS
+    //    (100% Aligned with Lectures 1-7; Gibberellin Photoperiod Excluded)
+    // =========================================================================
+    const CHAPTERS = [
+      {
+        id: 1,
+        icon: "🛡️",
+        gateName: "بوابة السور السائل",
+        lecTitle: "Lec 1: Cell Membrane Structure & Function",
+        hook: "تخيل إن الخلية مدينة عظيمة، وأول حاجة بتقابلك هي السور السحري اللي بيحميها!",
+        story: [
+          `سنة <span class="trap-badge">1972</span> (اوعى تتلخبط مع 1962!) اتنين مهندسين اسمهم <span class="term-badge">Singer &amp; Nicolson</span> رسموا خريطة السور ده وسمّوه <span class="term-badge">Fluid Mosaic Model</span>. السور مش طوب ناشف، لأ ده سائل ومرن عشان مربوط بـ <span class="term-badge">Weak non-covalent bonds</span>، ووشّه اللي بره مختلف عن اللي جوه فعشان كده اسمه <span class="term-badge">Asymmetric</span>.`,
+          `الطوب الأساسي في السور هما جنود عندهم <strong>وشّين</strong> اسمهم <span class="term-badge">Phospholipids</span> (جزيئات <span class="term-badge">Amphipathic</span>): راس بتحب الميّه <span class="term-badge">Hydrophilic head</span> (فوسفات + جليسرول) واقفة بره وجوه ناحية الميّه، وديلين بيخافوا من الميّه <span class="term-badge">Hydrophobic tails</span> مستخبيين في النص!`,
+          `الجنود دول بيتحركوا بجنون بالجنب <span class="term-badge">Lateral movement</span> حوالي <span class="trap-badge">10^7 / sec</span>، لكن لو جندي حب ينط للناحية التانية <span class="term-badge">Flip-flop</span> ده نادر جدًا <span class="trap-badge">once / month</span>!`,
+          `وعشان السور ما يتجمدش في البرد ولا يسيح في الحر، فيه حاجتين بيظبطوا السيولة: (1) ديول معوجة فيها روابط مزدوجة <span class="term-badge">Unsaturated (kinks)</span> بتوسّع المسافات وتزوّد السيولة. (2) الحارس <span class="term-badge">Cholesterol</span> (وهو <span class="trap-badge">Steroid lipid</span>) بيشتغل زي التكييف: في البرد يخلي السور <span class="term-badge">More fluid</span>، وفي الحر يمسكه ويخليه <span class="term-badge">Less fluid</span>!`,
+          `مزروع في السور نوعين من الحراس البروتينيين: <span class="term-badge">Integral (transmembrane)</span> مخترقين السور بالكامل، و<span class="term-badge">Peripheral</span> قاعدين على السطح بس (وكلهم بيتصنعوا في الـ <span class="term-badge">ER &amp; Golgi</span>). البروتينات دي بتعمل <strong>6 وظائف</strong>: نقل، إنزيمات، استقبال إشارات <span class="term-badge">Signal transduction</span>، بطاقات تعارف <span class="term-badge">Cell-cell recognition</span> عن طريق الـ <span class="term-badge">Glycoproteins</span>، ربط الخلايا <span class="term-badge">Intercellular joining</span>، والتثبيت في الهيكل <span class="term-badge">Cytoskeleton &amp; ECM</span>.`,
+          `أخيرًا، السور ده <span class="term-badge">Selectively permeable</span>: الحاجات الصغيرة غير القطبية زي <span class="term-badge">O2, CO2</span> بتعدّي مباشرة بالانتشار البسيط <span class="term-badge">Simple diffusion</span> (بدون ATP)، وبيبقى أسرع كل ما الفرق يزيد، والحرارة تزيد، والحجم يقل (<span class="trap-badge">Inversely proportional</span> مع الحجم!). أما حركة <strong>الميّه</strong> لوحدها فاسمها <span class="term-badge">Osmosis</span>.`
+        ],
+        clues: [
+          "1972 + Singer & Nicolson = Fluid Mosaic Model (روابط Weak non-covalent)",
+          "Both hydrophilic & hydrophobic = Amphipathic | وشّين مختلفين = Asymmetric",
+          "once/month = Flip-flop | 10^7/sec = Lateral",
+          "Cholesterol (Steroid): برد → More fluid | حر → Less fluid",
+          "حجم الجزيء والانتشار = علاقة عكسية (Inversely) | حركة الميّه = Osmosis"
+        ],
+        bossName: "حارس السور البلازمي",
+        questions: [
+          {
+            q: "أي حركة للفوسفوليبيد بتحصل نادرًا جدًا (مرة واحدة في الشهر تقريبًا)؟",
+            opts: ["Lateral movement", "Flip-flop (transverse) movement", "Simple diffusion", "Osmosis"],
+            ans: 1,
+            why: "الـ Lateral سريعة جدًا (10^7/sec)، أما الـ Flip-flop نادرة (once/month)."
+          },
+          {
+            q: "في درجات الحرارة المنخفضة (البرد)، الكوليسترول بيخلي الغشاء:",
+            opts: ["Less fluid (أقل سيولة)", "More fluid (أكثر سيولة)", "يتجمد فورًا", "يفقد البروتينات"],
+            ans: 1,
+            why: "الكوليسترول عازل حراري: في البرد يمنع التلاصق فيزوّد السيولة (More fluid)، وفي الحر يقللها (Less fluid)."
+          },
+          {
+            q: "العلاقة بين حجم الجزيء/الأيون وسرعة الانتشار البسيط (Diffusion rate) علاقة:",
+            opts: ["طردية (Directly proportional)", "عكسية (Inversely proportional)", "ثابتة لا تتغير", "تحتاج ATP"],
+            ans: 1,
+            why: "الجزيء الأصغر أسرع في الانتشار، إذًا العلاقة عكسية (Inversely proportional)."
+          }
+        ]
+      },
+      {
+        id: 2,
+        icon: "🌊",
+        gateName: "بوابة الميّه والبضائع",
+        lecTitle: "Lec 2: Membrane Transport & Tonicity",
+        hook: "عدّيت السور؟ دلوقتي لازم تفهم إزاي البضائع الكبيرة بتدخل، وإيه اللي بيحصل للخلية لو وقعت في بحر مالح أو ميّه عذبة!",
+        story: [
+          `أول اختبار جوه المدينة هو <strong>معركة الميّه (<span class="term-badge">Tonicity</span>)</strong>! افتكر دايمًا إن <strong>الميّه بتجري ورا الملح</strong>:`,
+          `• لو حطيت الخلية في ميّه عذبة (ملح قليل بره = <span class="term-badge">Hypotonic</span>): الميّه هتندفع لجوه! الخلية الحيوانية غلبانة معندهاش جدار فبتنتفخ وتنفجر (<span class="term-badge">Lysis</span>)، أما النباتية عندها درع <span class="term-badge">Cell wall</span> فتبقى مبسوطة ومشدودة (<span class="term-badge">Turgid</span>) بفضل <span class="term-badge">Turgor pressure</span>!`,
+          `• لو الملح متساوي (<span class="term-badge">Isotonic</span>): الحيوانية طبيعية (Normal)، والنباتية بترخي وتدبل (<span class="term-badge">Flaccid</span>).`,
+          `• لو بحر مالح (ملح كتير بره = <span class="term-badge">Hypertonic</span>): الميّه بتهرب لبره! الحيوانية بتكش (Shrivels)، والنباتية سيتوبلازمها بيسيب الجدار وينكمش (<span class="term-badge">Plasmolysis</span>).`,
+          `نيجي لبوابات دخول البضائع: لو البضاعة نازلة مع الزحمة (Down gradient) من غير دفع فلوس (بدون ATP) بس محتاجة بروتين يساعدها، ده اسمه <span class="term-badge">Facilitated diffusion</span> (وهو <span class="trap-badge">Passive</span>!): إما نفق مفتوح <span class="term-badge">Channel protein</span> أو بوّاب بيغيّر شكله <span class="term-badge">Carrier protein</span>.`,
+          `طب لو عايز تزق بضاعة <strong>عكس الزحمة</strong> (<span class="term-badge">Against gradient</span>)؟ لازم تدفع <span class="trap-badge">ATP</span> وتشغّل مضخة <span class="term-badge">Pump</span>، وده اسمه <span class="term-badge">Active transport</span>!`,
+          `أما البضائع الضخمة فبتدخل في حويصلات <span class="term-badge">Vesicles</span>: الخروج لبره اسمه <span class="term-badge">Exocytosis</span>، والدخول لجوه <span class="term-badge">Endocytosis</span> وليه 3 أنواع: (1) أكل الخلية لأجسام صلبة زي الأميبا بالـ <span class="term-badge">Pseudopodia</span> = <span class="term-badge">Phagocytosis</span> (غير انتقائي). (2) شرب الخلية لنقط سائل = <span class="term-badge">Pinocytosis</span> (غير انتقائي). (3) الدخول VIP الدقيق جدًا <span class="term-badge">Receptor-mediated endocytosis</span>: ده <span class="trap-badge">Highly specific</span> لأن جزيئات <span class="term-badge">Ligands</span> بتمسك في مستقبلات جوه <span class="term-badge">Coated pits</span>!`
+        ],
+        clues: [
+          "Hypotonic = انتفاخ (حيوان Lysis / نبات Turgid بالـ Cell wall)",
+          "Isotonic = تساوي (حيوان Normal / نبات Flaccid)",
+          "Hypertonic = انكماش (حيوان Shrivels / نبات Plasmolysis)",
+          "Facilitated = Passive بدون ATP (Channel نفق | Carrier يغير شكله)",
+          "Against gradient + ATP = Active transport | أكل = Phago | شرب = Pino | VIP + Coated pits + Ligands = Receptor-mediated"
+        ],
+        bossName: "قبطان بوابات النقل",
+        questions: [
+          {
+            q: "خلية نباتية اتحطت في محلول مالح جدًا (Hypertonic solution)، إيه اللي هيحصلها؟",
+            opts: ["تبقى Turgid ومشدودة", "تبقى Flaccid", "يحصّلها Plasmolysis", "تنفجر (Lysis)"],
+            ans: 2,
+            why: "في الـ Hypertonic الميّه بتخرج من الخلية فينكمش السيتوبلازم بعيد عن الجدار (Plasmolysis)."
+          },
+          {
+            q: "أي نوع من الـ Endocytosis بيتميز إنه دقيق وانتقائي جدًا (Highly specific) ويستخدم Coated pits و Ligands؟",
+            opts: ["Phagocytosis", "Pinocytosis", "Receptor-mediated endocytosis", "Exocytosis"],
+            ans: 2,
+            why: "الـ Phagocytosis والـ Pinocytosis غير انتقائيين، أما Receptor-mediated فانتقائي جدًا."
+          },
+          {
+            q: "البروتين اللي بيغيّر شكله (Alternates conformations) عشان ينقل المادة في الـ Facilitated diffusion هو:",
+            opts: ["Channel protein", "Carrier protein", "ATP Pump", "Glycoprotein"],
+            ans: 1,
+            why: "الـ Channel نفق مفتوح للأيونات، أما الـ Carrier فبيغير شكله لنقل المادة (وكلاهما Passive بدون ATP)."
+          }
+        ]
+      },
+      {
+        id: 3,
+        icon: "🏭",
+        gateName: "حيّ المصانع والبريد",
+        lecTitle: "Lec 3: Cytomembrane System, Ribosomes & Vacuole",
+        hook: "أهلاً بيك في المنطقة الصناعية للخلية! هنا البروتين بيتصنّع ويتغلف ويتشحن، والزبالة والسموم بتتدمّر!",
+        story: [
+          `المنطقة الصناعية دي اسمها <span class="term-badge">Cytomembrane system</span> وبتضم 3 أعضاء بس: <span class="term-badge">ER + Golgi + Vesicles</span> (خد بالك: <strong>الميتوكوندريا مش معاهم!</strong>).`,
+          `المصنع الأول هو الشبكة الإندوبلازمية وفيه منها قسمين: <span class="term-badge">Rough ER</span> لازق في غلاف النواة وعليه ريبوسومات فبيصنع بروتينات التصدير (ومليان في خلايا البنكرياس <span class="term-badge">Pancreatic acinar cells</span>). وقسم تاني أملس <span class="term-badge">Smooth ER</span> مفيش عليه ريبوسومات، شاطر في تصنيع الدهون وتكسير السموم والأدوية <span class="term-badge">Detoxification</span> (ومليان في خلايا الكبد <span class="term-badge">Liver cells</span>).`,
+          `بعد ما البروتين يطلع من الـ RER، بيركب عربية توصيل (<span class="term-badge">Transport vesicle</span>) ويروح <strong>مكتب البريد (<span class="term-badge">Golgi apparatus</span>)</strong>! جولجي عبارة عن أكياس مفلطحة اسمها <span class="trap-badge">Cisternae</span> (اوعى تلخبطها مع Cristae بتاعة الميتوكوندريا!) بيغلف البروتين ويشحنه لبره بالـ <span class="term-badge">Exocytosis</span>.`,
+          `مين بيلمّ الزبالة والسموم؟ فرقتين أبطال: (1) <span class="term-badge">Lysosomes</span>: "صندوق القمامة" وفيها إنزيمات هاضمة <span class="trap-badge">Hydrolytic enzymes</span> بتفرم البكتيريا والبروتينات القديمة. (2) <span class="term-badge">Peroxisomes</span>: بتتضاعف لوحدها لكن <span class="trap-badge">NO genome / NO DNA</span>! وفيها إنزيمات مؤكسدة <span class="trap-badge">Oxidative enzymes</span> بتكسر السم <span class="term-badge">H2O2</span> في الكبد.`,
+          `وما تنساش عمّال تصنيع البروتين (ترجمة mRNA): <span class="term-badge">Ribosomes</span>! في البدائيات (Prokaryotes) مقاسهم <span class="trap-badge">30S + 50S</span> (مش 60S!). لو شغالين أحرار في مجموعات اسمهم <span class="term-badge">Polysomes</span> بيعملوا بروتينات للسيتوبلازم، ولو مربوطين على الـ RER (<span class="term-badge">Bound</span>) بيعملوا بروتينات للتصدير. وفي النبات فيه مخزن ميّه ضخم بغشاء واحد اسمه <span class="term-badge">Vacuole</span> بيدي ضغط الامتلاء <span class="term-badge">Turgor pressure</span>.`
+        ],
+        clues: [
+          "Cytomembrane = ER + Golgi + Vesicles (NOT Mitochondria!)",
+          "Rough ER = بنكرياس وبروتين | Smooth ER = كبد ودهون و Detox",
+          "Golgi (Post office) = Cisternae (مش Cristae!)",
+          "Lysosomes = Hydrolytic | Peroxisomes = Oxidative + H2O2 + NO DNA",
+          "Prokaryotic Ribosomes = 30S + 50S (NOT 60S!) | Free/Polysomes = سيتوبلازم"
+        ],
+        bossName: "مدير مكتب بريد جولجي",
+        questions: [
+          {
+            q: "ما هو الفرق الجوهري بين إنزيمات الـ Lysosomes وإنزيمات الـ Peroxisomes؟",
+            opts: ["Lysosomes مؤكسدة و Peroxisomes هاضمة", "Lysosomes هاضمة (Hydrolytic) و Peroxisomes مؤكسدة (Oxidative)", "كلاهما يحتويان على DNA دائري", "كلاهما جزء من الميتوكوندريا"],
+            ans: 1,
+            why: "الليسوسوم = Hydrolytic، البيروكسيسوم = Oxidative (ومفيهاش DNA)."
+          },
+          {
+            q: "الريبوسومات في البدائيات (Prokaryotes) تتكون من وحدتين مقاسهما:",
+            opts: ["30S + 60S", "40S + 60S", "30S + 50S", "20S + 50S"],
+            ans: 2,
+            why: "تريكة امتحان شهيرة: في البروكاريوت 30S (صغيرة) + 50S (كبيرة)."
+          },
+          {
+            q: "الأكياس المفلطحة المكدسة اللي بيتكون منها جهاز جولجي اسمها:",
+            opts: ["Cristae", "Cisternae", "Grana", "Polysomes"],
+            ans: 1,
+            why: "Cisternae بتاعة Golgi، أما Cristae فبتاعة الميتوكوندريا!"
+          }
+        ]
+      },
+      {
+        id: 4,
+        icon: "⚡",
+        gateName: "محطات الطاقة التوأم",
+        lecTitle: "Lec 4: Chloroplasts & Mitochondria",
+        hook: "المدينة محتاجة كهرباء! وهنا بنزور محطتين توأم بغشاء مزدوج، بيتحركوا على قضبان الـ Cytoskeleton عشان ينوروا المملكة!",
+        story: [
+          `المحطة الأولى (في النباتات والطحالب) هي عائلة <span class="term-badge">Plastids</span>، وليها 3 إخوات: <span class="term-badge">Chloroplasts</span> الخضراء للبناء الضوئي، <span class="term-badge">Chromoplasts</span> الملوّنة (برتقالي وأصفر في الفواكه والأزهار)، و<span class="term-badge">Amyloplasts</span> عديمة اللون بتخزن النشا في الجذور والبطاطس.`,
+          `ادخل جوه الـ <strong>Chloroplast</strong>: هتلاقي أقراص مرصوصة فوق بعض اسمها <span class="term-badge">Thylakoids</span> (الرصّة الواحدة اسمها <span class="term-badge">Granum</span>) فيها الكلوروفيل وبتعمل <strong>تفاعلات الضوء</strong>، وحواليها سائل اسمه <span class="term-badge">Stroma</span> بتحصل فيه <strong>تفاعلات الظلام (Calvin cycle)</strong>.`,
+          `والغريب إن البلاستيدة عندها <span class="term-badge">cpDNA</span> خاص بيها: <strong>دائري (<span class="trap-badge">Circular</span>)</strong>، <strong>بدون هيستونات (<span class="trap-badge">NO histones</span>)</strong>، منه <span class="trap-badge">6–30 copies</span> وبيشفّر لـ <span class="trap-badge">110–120 proteins</span>!`,
+          `المحطة التانية هي <strong>بيت الطاقة (<span class="term-badge">Mitochondrion</span>)</strong> ودي بتاخد لحد <span class="trap-badge">20%</span> من حجم الخلية (مش 80%!). ليها غشاء خارجي، وفراغ <span class="term-badge">Intermembrane space</span>، وغشاء داخلي متعرّج عامل ثنيات اسمها <span class="term-badge">Cristae</span> عشان تزوّد المساحة، ومزروع عليها سلسلة نقل الإلكترون (Complexes I–V) وكور صغيرة اسمها <span class="term-badge">F1 particles</span> هي اللي بتطبع عملة الـ <span class="term-badge">ATP</span>!`,
+          `جوه الغشاء الداخلي فيه القلب السائل <span class="term-badge">Matrix</span> وفيه إنزيمات كريبس، DNA دائري، ريبوسومات <strong>أصغر (<span class="trap-badge">Smaller</span>)</strong> من ريبوسومات السيتوبلازم، وحبيبات <span class="term-badge">Calcium phosphate</span>. ولو جمعنا (الغشاء الداخلي + الـ Matrix) مع بعض بنسميهم <span class="trap-badge">Mitoplast</span>!`
+        ],
+        clues: [
+          "Amyloplasts = نشا عديمة اللون | Chromoplasts = ألوان الفواكه والأزهار",
+          "Grana/Thylakoids = ضوء | Stroma = ظلام (Calvin)",
+          "cpDNA = Circular + NO histones + 6-30 copies + 110-120 proteins",
+          "Mitochondria = 20% volume (NOT 80%) | Cristae + F1 (ATP)",
+          "Matrix = Krebs + Smaller ribosomes + Ca-phosphate | Inner + Matrix = Mitoplast"
+        ],
+        bossName: "مهندس محطة الميتوكوندريا",
+        questions: [
+          {
+            q: "ما هو المصطلح العلمي الذي يطلق على (الغشاء الداخلي للميتوكوندريا + الـ Matrix) معًا؟",
+            opts: ["Amyloplast", "Mitoplast", "Granum", "Polysome"],
+            ans: 1,
+            why: "تريكة سلايد 21 من المحاضرة الرابعة: Inner membrane + Matrix = Mitoplast."
+          },
+          {
+            q: "الـ DNA بتاع البلاستيدة الخضراء (cpDNA) بيتميز بأنه:",
+            opts: ["خطي وبه هيستونات", "دائري (Circular) بدون هيستونات ويشفر لـ 110-120 بروتين", "موجود في نسخة واحدة فقط", "يشفر لـ 10-20 بروتين فقط"],
+            ans: 1,
+            why: "cpDNA دائري، بدون هيستونات، 6–30 نسخة، 110–120 بروتين."
+          },
+          {
+            q: "الكرات الصغيرة المثبتة على الغشاء الداخلي للميتوكوندريا لتصنيع الـ ATP هي:",
+            opts: ["F1 particles", "Cisternae", "Stroma", "Chromoplasts"],
+            ans: 0,
+            why: "F1 particles (ATP synthase) على الـ Cristae هي المسؤولة عن تخليق الـ ATP."
+          }
+        ]
+      },
+      {
+        id: 5,
+        icon: "🔋",
+        gateName: "معركة الـ 36 بطارية",
+        lecTitle: "Lec 5: Photosynthesis & Cellular Respiration",
+        hook: "إزاي المحطتين اللي فاتوا بيحولوا الشمس لأكل، وبعدين يحرقوا الأكل عشان يشحنوا 36 بطارية ATP؟!",
+        story: [
+          `في المملكة فيه نوعين عمليات (<span class="term-badge">Metabolism</span>): بناء جزيئات كبيرة <span class="term-badge">Anabolic</span> (زي البناء الضوئي)، وتكسير لإخراج طاقة <span class="term-badge">Catabolic</span> (زي التنفس). والعملة الرسمية هي بطارية <span class="term-badge">ATP</span> (فيها <strong>3 فوسفات</strong>) أول ما تفقد فوسفاتة <strong>تُطلق طاقة (<span class="trap-badge">Releases energy</span>)</strong> وتتحول لـ <span class="term-badge">ADP</span> (فوسفاتين).`,
+          `في <strong>البناء الضوئي</strong>: الكلوروفيل بيمتص الضوء <strong>الأزرق البنفسجي والأحمر (<span class="term-badge">Violet-blue &amp; Red</span>)</strong> ويعكس <strong>الأخضر</strong> (والصبغات المساعدة <span class="term-badge">Carotenoids</span> زي الـ <span class="term-badge">Beta-carotene</span> في الجزر بتعكس الأصفر والبرتقالي). في الـ <strong>Grana</strong> (تفاعلات الضوء) الميّه بتتكسر وتطلع <span class="term-badge">O2</span> وتشحن <span class="term-badge">ATP + NADPH</span>، فتروح الـ <strong>Stroma</strong> (دورة كالفن) وتثبّت الـ <span class="term-badge">CO2</span> وتعمل جلوكوز!`,
+          `دلوقتي عايزين نحرق الجلوكوز! المرحلة الأولى اسمها <span class="term-badge">Glycolysis</span> وبتحصل في <strong>السيتوبلازم</strong> (سواء فيه أكسجين أو لأ) وبتقسم الجلوكوز لـ <span class="term-badge">2 Pyruvate</span> + <span class="trap-badge">2 net ATP</span>.`,
+          `بعدها الطريق بيتفرع لسكّتين: (1) <strong>لو فيه أكسجين (<span class="term-badge">Aerobic</span> في الميتوكوندريا)</strong>: بنكمل كريبس وسلسلة نقل الإلكترون ونكسب كنز <span class="trap-badge">36 net ATP</span> (تفصيلة كريبس: 2 ATP مباشر + 6 NADH بـ 18 ATP + 2 FADH2 بـ 4 ATP).`,
+          `(2) <strong>لو مفيش أكسجين (<span class="term-badge">Fermentation</span> في السيتوبلازم)</strong>: المكسب قليل جدًا <span class="trap-badge">2 net ATP</span> بس! في عضلاتك وقت التمرين الشديد بتعمل <span class="term-badge">Lactic acid fermentation</span> (سبب الشد والوجع)، أما الخميرة في العجين بتعمل <span class="term-badge">Alcohol fermentation</span> فتطلع <strong>إيثانول + غاز <span class="trap-badge">CO2</span></strong> اللي بيخلي العيش ينفش!`
+        ],
+        clues: [
+          "Photosynthesis = Anabolic (بناء) | Respiration = Catabolic (تكسير)",
+          "ATP (3P) → ADP (2P) = Releases energy (تطلق طاقة)",
+          "Chlorophyll يمتص أزرق وأحمر ويعكس الأخضر | Carotenoids (β-carotene) برتقالي",
+          "Aerobic (ميتوكوندريا) = 36 ATP | Fermentation (سيتوبلازم) = 2 ATP",
+          "عضلات = Lactic acid | خميرة وعيش = Alcohol + CO2 (مش O2!)"
+        ],
+        bossName: "وحش التخمر والطاقة",
+        questions: [
+          {
+            q: "الخبز بينفش لما بنضيف الخميرة بسبب تصاعد غاز إيه أثناء الـ Alcohol fermentation؟",
+            opts: ["الأكسجين (O2)", "ثاني أكسيد الكربون (CO2)", "النيتروجين (N2)", "الإيثيلين"],
+            ans: 1,
+            why: "تخمر الخميرة بينتج Ethanol + CO2 gas، وفقاعات الـ CO2 هي اللي بتنفش العجين."
+          },
+          {
+            q: "إجمالي الطاقة الناتجة من التنفس الهوائي (Aerobic) مقارنة بالتخمر (Fermentation) لكل جزيء جلوكوز:",
+            opts: ["36 ATP مقابل 2 ATP", "2 ATP مقابل 36 ATP", "18 ATP مقابل 4 ATP", "38 ATP مقابل 10 ATP"],
+            ans: 0,
+            why: "الهوائي في الميتوكوندريا = 36 ATP، والتخمر في السيتوبلازم = 2 ATP فقط (من الـ Glycolysis)."
+          },
+          {
+            q: "الكلوروفيل يمتص الضوء بقوة أكبر في أي مناطق من الطيف؟",
+            opts: ["الأخضر فقط", "الأزرق البنفسجي والأحمر (Violet-blue & Red)", "الأصفر والأخضر", "تحت الحمراء"],
+            ans: 1,
+            why: "الكلوروفيل يعكس الأخضر (عشان كده النبات أخضر) ويمتص الأزرق البنفسجي والأحمر."
+          }
+        ]
+      },
+      {
+        id: 6,
+        icon: "🧪",
+        gateName: "برج السحرة الإنزيمات",
+        lecTitle: "Lec 6: Enzymes & Kinetics",
+        hook: "تفاعلات المملكة بطيئة جدًا من غير السحرة البروتينيين اللي بيسرّعوا كل حاجة مليون مرة من غير ما يخلصوا!",
+        story: [
+          `السحرة دول هما <span class="term-badge">Enzymes</span> (كلهم <strong>بروتينات</strong>)، بيسرّعوا التفاعل <span class="trap-badge">10^3–10^8×</span> عن طريق إنهم <strong>يقللوا طاقة التنشيط (<span class="term-badge">Lower Ea</span>)</strong>. واحفظ القاعدتين الذهبيتين: <strong>لا يُستهلكون (<span class="trap-badge">Not consumed</span>)</strong> و<strong>لا يغيّرون ثابت الاتزان (<span class="trap-badge">Never alter equilibrium</span>)</strong>!`,
+          `الساحر لوحده بيبقى نايم (<span class="term-badge">Apoenzyme</span>)، لازم يمسك عصايته السحرية (<span class="term-badge">Cofactor</span>) عشان يصحى ويبقى كامل ونشط (<span class="term-badge">Holoenzyme</span>). العصاية ممكن تكون أيون زي <span class="term-badge">Cl-</span> (للعاب) و<span class="term-badge">Ca2+</span> (للثرومبوكيناز)، أو مركب عضوي: لو ماسك سايب وبيمشي بعد التفاعل زي <span class="trap-badge">NAD</span> اسمه <span class="term-badge">Cosubstrate / Coenzyme</span>، ولو لازق في الإنزيم للأبد زي <span class="trap-badge">FAD &amp; Heme</span> اسمه <span class="term-badge">Prosthetic group</span>!`,
+          `مكان الشغل اسمه <span class="term-badge">Active site</span> (فيه Binding site + Catalytic site). زمان قالوا إنه جامد زي القفل والمفتاح <span class="term-badge">Lock-and-Key (Rigid)</span>، لكن النظرية الحديثة قالت إنه مرن وبيطبع على المادة <span class="term-badge">Induced-Fit (Flexible)</span>. ولو فيه أكتر من ساحر في نفس الكائن بيعملوا نفس التفاعل اسمهم <span class="term-badge">Isozymes</span>.`,
+          `نظام <strong>IUMB</strong> قسّم السحرة لـ <span class="trap-badge">7 classes</span> (مش 5!): أولهم <span class="term-badge">Oxidoreductases</span>، وتالتهم <span class="term-badge">Hydrolases</span> (بيكسروا بالميّه)، وآخرهم السابع <span class="term-badge">Translocases</span>! وسرعة الساحر (<span class="term-badge">Turnover number</span>) من <span class="trap-badge">100–1000 / sec</span>.`,
+          `أخيرًا <strong>المنحنيات 🔥</strong>: أحسن حرارة في جسم الإنسان <span class="trap-badge">37°C</span> (وفوق 45–52°C بيتدمر <span class="term-badge">Denaturation</span>). وفي الـ pH: <span class="term-badge">Pepsin = 2</span> (معدة حمضية)، <span class="term-badge">Amylase = 7</span> (متعادل)، <span class="term-badge">Trypsin = 8</span> (قلوي). ولما كل المواقع تتملي بالمادة (<span class="term-badge">Saturation</span>) السرعة بتثبت عند <span class="term-badge">Vmax</span>!`
+        ],
+        clues: [
+          "Enzymes: Lower Ea + Not consumed + Never alter equilibrium",
+          "Apoenzyme (خامل) + Cofactor = Holoenzyme (نشط)",
+          "NAD = Loosely bound (Cosubstrate) | FAD & Heme = Tightly bound (Prosthetic)",
+          "Lock & Key = Rigid | Induced-Fit = Flexible | IUMB = 7 classes (7 = Translocases)",
+          "Temp = 37°C | pH: Pepsin (2) - Amylase (7) - Trypsin (8) | Saturation → Vmax"
+        ],
+        bossName: "كبير سحرة الإنزيمات",
+        questions: [
+          {
+            q: "الـ FAD والـ Heme مرتبطين بقوة وبشكل دائم بالإنزيم، لذلك يُصنّفان كـ:",
+            opts: ["Cosubstrates", "Prosthetic groups", "Apoenzymes", "Isozymes"],
+            ans: 1,
+            why: "الـ FAD والـ Heme = Prosthetic group (ارتباط دائم قوي)، أما NAD فـ Cosubstrate/Coenzyme (ارتباط مؤقت)."
+          },
+          {
+            q: "عدد فئات تصنيف الإنزيمات العالمي (IUMB) المقرر علينا في المنهج هو:",
+            opts: ["5 فئات", "6 فئات", "7 فئات (آخرها Translocases)", "4 فئات"],
+            ans: 2,
+            why: "المنهج يتضمن الـ 7 فئات كاملة شاملة الفئة السابعة Translocases."
+          },
+          {
+            q: "الترتيب الصحيح لأمثل pH لإنزيمات Pepsin و Human amylase و Trypsin هو:",
+            opts: ["pH 8 ثم 7 ثم 2", "pH 2 ثم 7 ثم 8", "pH 7 ثم 2 ثم 8", "كلهم يعملون عند pH 7"],
+            ans: 1,
+            why: "Pepsin في المعدة الحمضية (pH 2)، Amylase متعادل (pH 7)، Trypsin في الأمعاء القلوية (pH 8)."
+          }
+        ]
+      },
+      {
+        id: 7,
+        icon: "🌿",
+        gateName: "مجلس الحكماء الخمسة",
+        lecTitle: "Lec 7: Plant Hormones (Photoperiod Excluded)",
+        hook: "البوابة الأخيرة! وصلنا لمجلس الحكماء الخمسة (الهرمونات النباتية) اللي بيتحكموا في نمو المملكة النباتية بالكامل!",
+        story: [
+          `المجلس فيه 5 حكماء (<span class="term-badge">Phytohormones</span>): 3 بيحفّزوا النمو (<span class="term-badge">Promoters</span>: Auxin, Cytokinin, Gibberellin)، وواحد بيوقّف النمو (<span class="term-badge">Inhibitor</span>: ABA)، وواحد بيعمل الاتنين (<span class="term-badge">Both</span>: Ethylene).`,
+          `1️⃣ <strong>الحكيم الأول <span class="term-badge">Auxin</span></strong>: ساكن فوق في قمة الساق (<span class="trap-badge">Shoot tips</span>)، شغلته يعمل <strong>استطالة الخلايا (<span class="term-badge">Cell elongation</span>)</strong> ويطلع جذور عرضية <span class="term-badge">Adventitious roots</span> للعُقَل، ويتحكم في الانتحاء <span class="term-badge">Tropism</span> (الضوئي Phototropism، الجاذبية Geotropism، واللمس Thigmotropism). تريكة الانتحاء الضوئي: الأوكسين <strong>بيهرب من الشمس للجانب المظلم (<span class="trap-badge">Shaded side</span>)</strong> فتطول خلايا الضل فيميل الساق ناحية النور!`,
+          `2️⃣ <strong>الحكيم التاني <span class="term-badge">Cytokinin</span></strong>: ساكن تحت في قمة الجذر (<span class="trap-badge">Root tips</span>)، شغلته <strong>الانقسام الخلوي (<span class="term-badge">Cell division / Mitosis</span>)</strong>. وافتكر الميزان: لو <span class="trap-badge">Auxin &gt; Cytokinin</span> تطلع <strong>جذور (Roots)</strong>، ولو <span class="trap-badge">Cytokinin &gt; Auxin</span> تطلع <strong>سيقان (Shoots)</strong>!`,
+          `3️⃣ <strong>الحكيم التالت <span class="term-badge">Gibberellin</span></strong>: اكتشفوه في نبات <strong>الأرز (<span class="term-badge">Rice</span>)</strong> المصاب بفطر <span class="term-badge">Gibberella fujikuroi</span>. شغلته يطوّل المسافة بين العُقَد (<span class="trap-badge">Internodes</span> — مش Nodes!) فيزود طول النبات وحجم الثمار (زي العنب). <em>(وجزئية الـ Photoperiod ملغية من الامتحان!)</em>`,
+          `4️⃣ <strong>الحكيم الرابع <span class="term-badge">Abscisic acid (ABA)</span></strong>: بيتصنع في <strong>البلاستيدات (<span class="term-badge">Chloroplasts</span>)</strong>، ولقبه <strong>هرمون السكون (<span class="trap-badge">Dormancy hormone</span>)</strong>! وقت الجفاف بيأمر الثغور <span class="term-badge">Stomata</span> إنها <strong>تقفل (<span class="trap-badge">Close</span>)</strong> عشان يمنع فقد الميّه بالنتح <span class="term-badge">Transpiration</span>.`,
+          `5️⃣ <strong>الحكيم الخامس <span class="term-badge">Ethylene</span></strong>: ده <strong>الغاز الوحيد (<span class="trap-badge">Only gaseous</span>)</strong>، ولقبه <strong>هرمون الموت (<span class="trap-badge">Death hormone</span>)</strong>! بيطلع من الفواكه الناضجة والأزهار العجوزة والأنسجة المجروحة، وبيسرّع النضج والشيخوخة (<span class="term-badge">Senescence</span>) وينتشر في الهوا فينضّج الفواكه اللي جنبه!`
+        ],
+        clues: [
+          "Auxin = قمة الساق (Shoot tips) + استطالة + يهرب للـ Shaded side",
+          "Cytokinin = قمة الجذر (Root tips) + انقسام (Division) | Cyto > Auxin = Shoots",
+          "Gibberellin = أرز + فطر Gibberella fujikuroi + استطالة Internodes (مش Nodes!)",
+          "ABA = Chloroplasts + Dormancy hormone + يقفل Stomata وقت الجفاف",
+          "Ethylene = الغاز الوحيد (Gaseous) + Death hormone + نضج و Senescence"
+        ],
+        bossName: "مجلس الحكماء الخمسة",
+        questions: [
+          {
+            q: "أثناء الانتحاء الضوئي (Phototropism)، بيتحرك هرمون الـ Auxin ناحية:",
+            opts: ["الجانب المواجه للضوء مباشرة", "الجانب المظلم (Away from light / Shaded side)", "قمة الجذر فقط", "خارج النبات كغاز"],
+            ans: 1,
+            why: "الأوكسين يتجمع في الجانب المظلم فتستطيل خلاياه أسرع، فينحني الساق باتجاه الضوء!"
+          },
+          {
+            q: "لما يكون تركيز الـ Cytokinin أكبر من الـ Auxin، النبات بيُحفّز نمو:",
+            opts: ["الجذور (Roots)", "السيقان والأفرع (Shoots)", "سقوط الأوراق", "إغلاق الثغور"],
+            ans: 1,
+            why: "Auxin > Cytokinin = Roots | Cytokinin > Auxin = Shoots."
+          },
+          {
+            q: "أي هرمون يُلقّب بـ (Dormancy hormone) ويُصنّع في البلاستيدات ويُغلق الثغور وقت الجفاف؟",
+            opts: ["Ethylene", "Gibberellin", "Abscisic acid (ABA)", "Auxin"],
+            ans: 2,
+            why: "ABA هو هرمون السكون (Dormancy)، أما Ethylene فهو الغاز الوحيد وهرمون الموت (Death hormone)."
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. GAME STATE & PERSISTENCE
+    // =========================================================================
+    const KEY = "bioforge_story_rpg_v1";
+    let gState = {
+      current: 0,
+      cleared: {},   // { chapterId: true }
+      xp: 0,
+      readAll: false,
+      bossAnswers: {} // { "chId_qIdx": chosenIdx }
+    };
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) gState = { ...gState, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function saveGame() {
+      try { localStorage.setItem(KEY, JSON.stringify(gState)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(showToast._tm);
+      showToast._tm = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function resetProgress() {
+      gState = { current: 0, cleared: {}, xp: 0, readAll: false, bossAnswers: {} };
+      saveGame();
+      render();
+      showToast("تم إعادة تشغيل الرحلة من البوابة الأولى! 🚀");
+    }
+
+    function toggleReadAll() {
+      gState.readAll = !gState.readAll;
+      saveGame();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function selectChapter(idx) {
+      gState.current = idx;
+      gState.readAll = false;
+      saveGame();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function answerBoss(chId, qIdx, optIdx) {
+      const ch = CHAPTERS.find(c => c.id === chId);
+      if (!ch) return;
+      const key = `${chId}_${qIdx}`;
+      const isRight = optIdx === ch.questions[qIdx].ans;
+      const prevWasRight = gState.bossAnswers[key] === ch.questions[qIdx].ans;
+      gState.bossAnswers[key] = optIdx;
+
+      if (isRight && !prevWasRight) {
+        gState.xp += 25;
+        showToast("إجابة صح! +25 XP ⚡");
+      } else if (!isRight) {
+        showToast("جرب تاني — اقرأ التوضيح تحت السؤال 💡");
+      }
+
+      // Check if all 3 boss questions in this chapter are answered correctly
+      const allCorrect = ch.questions.every((q, i) => gState.bossAnswers[`${chId}_${i}`] === q.ans);
+      if (allCorrect && !gState.cleared[chId]) {
+        gState.cleared[chId] = true;
+        gState.xp += 50;
+        showToast(`🎉 فتحت ${ch.gateName}! مكافأة +50 XP`);
+      }
+
+      saveGame();
+      render();
+    }
+
+    // =========================================================================
+    // 3. RENDER UI
+    // =========================================================================
+    function render() {
+      const clearedCount = Object.keys(gState.cleared).length;
+      document.getElementById("hudXp").textContent = gState.xp;
+      document.getElementById("hudCleared").textContent = clearedCount;
+      document.getElementById("modeToggleBtn").textContent = gState.readAll ? "🎮 ارجع لوضع اللعبة" : "📖 اقرأ القصة كاملة";
+
+      // Render 7-Gate Map Stepper
+      const gatesGrid = document.getElementById("gatesGrid");
+      gatesGrid.innerHTML = CHAPTERS.map((ch, idx) => {
+        const isCleared = !!gState.cleared[ch.id];
+        const isActive = !gState.readAll && gState.current === idx;
+        return `
+          <button onclick="selectChapter(${idx})" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition text-center ${
+            isActive
+              ? 'bg-emerald-500 text-slate-950 border-emerald-300 font-black scale-[1.03] shadow-lg'
+              : isCleared
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45 font-bold'
+                : 'bg-white/5 text-slate-300 border-white/10 hover:border-emerald-500/40'
+          }">
+            <span class="text-base sm:text-lg leading-none">${isCleared ? '✅' : ch.icon}</span>
+            <span class="text-[10px] sm:text-xs mt-1">باب ${ch.id}</span>
+          </button>
+        `;
+      }).join("");
+
+      const container = document.getElementById("appContent");
+
+      // READ-ALL CONTINUOUS STORY MODE
+      if (gState.readAll) {
+        container.innerHTML = `
+          <div class="glass rounded-3xl p-5 sm:p-7 space-y-6 pop-in border border-cyan-500/35">
+            <div class="text-center border-b border-emerald-500/25 pb-4">
+              <span class="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-bold">📖 وضع القراءة المتصلة السريعة</span>
+              <h2 class="text-xl sm:text-2xl font-black text-white mt-2">القصة الكاملة لمملكة الخلية (الـ 7 محاضرات)</h2>
+              <p class="text-xs text-emerald-200/75 mt-1">اقرأها كلها مرة واحدة قبل الامتحان لربط كل المصطلحات والأرقام في دماغك</p>
+            </div>
+            ${CHAPTERS.map(ch => `
+              <article class="space-y-3 pb-5 border-b border-emerald-500/20 last:border-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-base sm:text-lg font-black text-emerald-400">${ch.icon} الفصل ${ch.id}: ${ch.gateName}</h3>
+                  <span class="font-en text-[11px] px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300">${ch.lecTitle}</span>
+                </div>
+                <div class="space-y-2 text-sm leading-relaxed text-slate-200">
+                  ${ch.story.map(p => `<p>${p}</p>`).join("")}
+                </div>
+                <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-1">
+                  <p class="text-xs font-black text-amber-300">🔑 بصمجة الفصل ${ch.id}:</p>
+                  <ul class="text-xs text-amber-100/90 space-y-1 list-disc pr-4">
+                    ${ch.clues.map(cl => `<li>${cl}</li>`).join("")}
+                  </ul>
+                </div>
+              </article>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      // INTERACTIVE RPG CHAPTER MODE
+      const ch = CHAPTERS[gState.current];
+      const isCleared = !!gState.cleared[ch.id];
+      const allDone = clearedCount === CHAPTERS.length;
+
+      container.innerHTML = `
+        ${allDone ? `
+          <div class="glass rounded-2xl p-4 border border-amber-400/50 bg-gradient-to-l from-amber-500/15 to-emerald-500/15 text-center space-y-1 pop-in">
+            <p class="text-base sm:text-lg font-black text-amber-300">🏆 مبروك يا بطل! فتحت كل الـ 7 بوابات وختّمت قصة المنهج بالكامل!</p>
+            <p class="text-xs text-emerald-200">مجموعك: <strong>${gState.xp} XP</strong> — دلوقتي إنت جاهز تفرم الـ 60-Mark Final Mock على BioForge 🔥</p>
+          </div>
+        ` : ""}
+
+        <!-- Story Card -->
+        <section class="glass rounded-3xl p-5 sm:p-7 space-y-4 pop-in border border-emerald-500/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/20 pb-3">
+            <div>
+              <span class="text-xs font-bold text-cyan-400">الفصل ${ch.id} من 7 • ${isCleared ? '✅ مكتمل' : '🔓 مفتوح للعب'}</span>
+              <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">${ch.icon} ${ch.gateName}</h2>
+            </div>
+            <span class="font-en text-[11px] px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">${ch.lecTitle}</span>
+          </div>
+
+          <p class="text-xs sm:text-sm font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2.5">
+            🎬 ${ch.hook}
+          </p>
+
+          <div class="space-y-3 text-sm sm:text-[15px] leading-loose text-slate-100">
+            ${ch.story.map(p => `<p>${p}</p>`).join("")}
+          </div>
+
+          <!-- Golden Bismaga Box -->
+          <div class="rounded-2xl bg-gradient-to-br from-amber-500/15 to-emerald-500/10 border border-amber-400/40 p-4 space-y-2 mt-4">
+            <h3 class="text-sm font-black text-amber-300">🔑 مفاتيح البصمجة الذهبية (الفصل ${ch.id}):</h3>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-amber-50/95 list-disc pr-5">
+              ${ch.clues.map(cl => `<li>${cl}</li>`).join("")}
+            </ul>
+          </div>
+        </section>
+
+        <!-- Boss Gate Challenge -->
+        <section class="glass rounded-3xl p-5 sm:p-7 space-y-4 pop-in border border-rose-500/35">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-rose-400">⚔️ معركة البوابة: ${ch.bossName}</h3>
+              <p class="text-xs text-slate-300">حل الـ 3 أسئلة دول صح عشان تفتح البوابة وتكسب +125 XP!</p>
+            </div>
+            ${isCleared ? `<span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-black">✅ هزمت الزعيم!</span>` : ""}
+          </div>
+
+          <div class="space-y-4">
+            ${ch.questions.map((q, qi) => {
+              const picked = gState.bossAnswers[`${ch.id}_${qi}`];
+              const hasPicked = picked !== undefined;
+              const isOk = picked === q.ans;
+              return `
+                <div class="rounded-2xl bg-black/35 border ${hasPicked ? (isOk ? 'border-emerald-500/50' : 'border-rose-500/50') : 'border-white/10'} p-4 space-y-3">
+                  <p class="text-sm font-bold text-white">${qi + 1}. ${q.q}</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${q.opts.map((opt, oi) => {
+                      let cls = "bg-white/5 hover:bg-emerald-500/15 border-white/15 text-slate-200";
+                      if (hasPicked && oi === picked) {
+                        cls = isOk
+                          ? "bg-emerald-500 text-slate-950 border-emerald-300 font-black"
+                          : "bg-rose-500/25 text-rose-200 border-rose-400 font-bold shake";
+                      } else if (hasPicked && isOk && oi === q.ans) {
+                        cls = "bg-emerald-500 text-slate-950 border-emerald-300 font-black";
+                      }
+                      return `
+                        <button onclick="answerBoss(${ch.id}, ${qi}, ${oi})" class="text-right px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition ${cls}">
+                          ${opt}
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+                  ${hasPicked ? `
+                    <p class="text-xs leading-relaxed px-3 py-2 rounded-xl ${isOk ? 'bg-emerald-500/15 text-emerald-200' : 'bg-rose-500/15 text-rose-200'}">
+                      ${isOk ? '✅ ممتاز! ' : '❌ مش دي — '} ${q.why}
+                    </p>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <!-- Next / Prev Chapter Controls -->
+          <div class="flex items-center justify-between pt-2">
+            <button onclick="selectChapter(${Math.max(0, gState.current - 1)})" ${gState.current === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl glass border border-emerald-500/30 text-xs sm:text-sm font-bold disabled:opacity-35">
+              → البوابة السابقة
+            </button>
+            ${gState.current < CHAPTERS.length - 1 ? `
+              <button onclick="selectChapter(${gState.current + 1})" class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-emerald-400 to-cyan-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">
+                البوابة التالية (${gState.current + 2}/7) ←
+              </button>
+            ` : `
+              <button onclick="toggleReadAll()" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">
+                📖 مراجعة القصة كاملة
+              </button>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    // Boot
+    window.addEventListener("DOMContentLoaded", () => {
+      loadGame();
+      render();
+    });
+  </script>
+</body>
+</html>
